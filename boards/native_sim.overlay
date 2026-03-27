@@ -1,0 +1,5 @@
+/* 800x400 to accommodate 80x25 chars with the 10x16 default font */
+&sdl_dc {
+	height = <400>;
+	width = <800>;
+};

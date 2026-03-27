@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>wefault - Zephyr Terminal</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #1a1a2e;
+      color: #e0e0e0;
+      font-family: monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    h1 {
+      margin-bottom: 10px;
+      font-size: 1.2em;
+      color: #8888cc;
+    }
+    #canvas-container {
+      border: 2px solid #333;
+      background: #000;
+      padding: 4px;
+    }
+    canvas.emscripten {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    #output {
+      margin-top: 10px;
+      padding: 8px;
+      background: #0d0d1a;
+      border: 1px solid #333;
+      max-width: 820px;
+      width: 100%;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 0.8em;
+      color: #888;
+      white-space: pre-wrap;
+    }
+    #status {
+      margin-top: 5px;
+      font-size: 0.9em;
+      color: #666;
+    }
+    .spinner {
+      display: inline-block;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <h1>wefault Zephyr Terminal</h1>
+  <div id="canvas-container">
+    <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+  </div>
+  <div id="status"><span class="spinner">&#9881;</span> Loading...</div>
+  <div id="output"></div>
+
+  <script type="text/javascript">
+    var statusElement = document.getElementById('status');
+    var outputElement = document.getElementById('output');
+    var Module = {
+      print: (function() {
+        return function(text) {
+          if (arguments.length > 1) {
+            text = Array.prototype.slice.call(arguments).join(' ');
+          }
+          console.log(text);
+          outputElement.textContent += text + '\n';
+          outputElement.scrollTop = outputElement.scrollHeight;
+        };
+      })(),
+      printErr: function(text) {
+        if (arguments.length > 1) {
+          text = Array.prototype.slice.call(arguments).join(' ');
+        }
+        console.error(text);
+      },
+      canvas: (function() {
+        var canvas = document.getElementById('canvas');
+        return canvas;
+      })(),
+      setStatus: function(text) {
+        if (text) {
+          statusElement.innerHTML = text;
+        } else {
+          statusElement.innerHTML = 'Running';
+        }
+      },
+      totalDependencies: 0,
+      monitorRunDependencies: function(left) {
+        this.totalDependencies = Math.max(this.totalDependencies, left);
+        Module.setStatus(left
+          ? 'Preparing... (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')'
+          : '');
+      }
+    };
+    Module.setStatus('Downloading...');
+    window.onerror = function() {
+      Module.setStatus('Error - check console');
+    };
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>
