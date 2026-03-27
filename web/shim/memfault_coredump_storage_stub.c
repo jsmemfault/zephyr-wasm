@@ -8,6 +8,20 @@
 #include "memfault/core/platform/core.h"
 #include "memfault/core/platform/device_info.h"
 
+/*
+ * Override the weak memfault_platform_get_device_info from the Zephyr port.
+ * This provides our WASM-specific device identity.
+ */
+void memfault_platform_get_device_info(sMemfaultDeviceInfo *info)
+{
+    *info = (sMemfaultDeviceInfo){
+        .device_serial = "WASM-001",
+        .software_type = "wefault-zephyr-wasm",
+        .software_version = "0.1.0",
+        .hardware_version = "wasm-sim-v1",
+    };
+}
+
 void memfault_platform_coredump_storage_get_info(sMfltCoredumpStorageInfo *info)
 {
     *info = (sMfltCoredumpStorageInfo){
