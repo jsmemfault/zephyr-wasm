@@ -1,0 +1,2 @@
+/* Custom heartbeat metrics for WASM build */
+/* MEMFAULT_METRICS_KEY_DEFINE(wasm_uptime_s, kMemfaultMetricType_Unsigned) */

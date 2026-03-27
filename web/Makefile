@@ -8,6 +8,7 @@
 #   cd web && make -j$(nproc)
 
 ZEPHYR_BASE ?= $(HOME)/zephyrproject/zephyr
+MEMFAULT_SDK ?= $(HOME)/zephyrproject/modules/lib/memfault-firmware-sdk
 PROJECT_DIR := $(abspath ..)
 ARTIFACTS   := $(PROJECT_DIR)/build_sim_artifacts
 BUILD_DIR   := $(PROJECT_DIR)/build_wasm
@@ -36,6 +37,10 @@ INCLUDES := \
 	-I$(ZEPHYR_BASE)/scripts/native_simulator/native/src \
 	-I$(ZEPHYR_BASE)/subsys/shell/modules/kernel_service/thread/.. \
 	-I$(ZEPHYR_BASE)/drivers/display \
+	-I$(MEMFAULT_SDK)/components/include \
+	-I$(MEMFAULT_SDK)/ports/include \
+	-I$(MEMFAULT_SDK)/ports/zephyr/config \
+	-I$(MEMFAULT_SDK)/ports/zephyr/include \
 	-I$(SHIM_DIR)
 
 # ============================================================
@@ -49,6 +54,8 @@ CFLAGS := \
 	-DCONFIG_ARCH_POSIX=1 \
 	-DNSI_RUNNER_BUILD \
 	-imacros $(ARTIFACTS)/include/generated/zephyr/autoconf.h \
+	-imacros $(SHIM_DIR)/memfault_autoconf_extra.h \
+	-imacros $(MEMFAULT_SDK)/ports/zephyr/include/memfault/ports/zephyr/include_compatibility.h \
 	-include $(SHIM_DIR)/emscripten_sections_override.h \
 	-pthread \
 	-std=gnu11 \
@@ -71,7 +78,7 @@ LDFLAGS := \
 	-sALLOW_MEMORY_GROWTH=1 \
 	-sINITIAL_MEMORY=134217728 \
 	-sPTHREAD_POOL_SIZE=8 \
-	-sEXIT_RUNTIME=0 \
+	-sEXIT_RUNTIME=1 \
 	-sFORCE_FILESYSTEM=1 \
 	-sASYNCIFY=0 \
 	--shell-file $(abspath shell.html) \
@@ -244,7 +251,75 @@ SHIM_SRCS := \
 	$(SHIM_DIR)/emscripten_init_hooks.c \
 	$(SHIM_DIR)/entropy_emscripten.c \
 	$(SHIM_DIR)/keyboard_emscripten.c \
-	$(SHIM_DIR)/shell_wasm.c
+	$(SHIM_DIR)/shell_wasm.c \
+	$(SHIM_DIR)/memfault_platform_http_wasm.c \
+	$(SHIM_DIR)/memfault_coredump_storage_stub.c \
+	$(SHIM_DIR)/memfault_metrics_timer_wasm.c \
+	$(SHIM_DIR)/memfault_shell_wasm.c
+
+# ============================================================
+# Memfault SDK sources
+# ============================================================
+MEMFAULT_CORE_SRCS := \
+	$(MEMFAULT_SDK)/components/core/src/memfault_batched_events.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_build_id.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_compact_log_serializer.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_core_utils.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_custom_data_recording.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_data_export.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_data_packetizer.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_data_source_rle.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_event_storage.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_heap_stats.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_log.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_log_data_source.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_ram_reboot_info_tracking.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_reboot_tracking_serializer.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_sdk_assert.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_serializer_helper.c \
+	$(MEMFAULT_SDK)/components/core/src/memfault_trace_event.c
+
+MEMFAULT_UTIL_SRCS := \
+	$(MEMFAULT_SDK)/components/util/src/memfault_base64.c \
+	$(MEMFAULT_SDK)/components/util/src/memfault_chunk_transport.c \
+	$(MEMFAULT_SDK)/components/util/src/memfault_circular_buffer.c \
+	$(MEMFAULT_SDK)/components/util/src/memfault_crc16_ccitt.c \
+	$(MEMFAULT_SDK)/components/util/src/memfault_minimal_cbor.c \
+	$(MEMFAULT_SDK)/components/util/src/memfault_rle.c \
+	$(MEMFAULT_SDK)/components/util/src/memfault_varint.c
+
+# Panics/coredump excluded — WASM doesn't support coredumps
+MEMFAULT_PANICS_SRCS :=
+
+MEMFAULT_METRICS_SRCS := \
+	$(MEMFAULT_SDK)/components/metrics/src/memfault_metrics.c \
+	$(MEMFAULT_SDK)/components/metrics/src/memfault_metrics_serializer.c \
+	$(MEMFAULT_SDK)/components/metrics/src/memfault_metrics_reliability.c
+
+MEMFAULT_HTTP_SRCS := \
+	$(MEMFAULT_SDK)/components/http/src/memfault_http_utils.c \
+	$(MEMFAULT_SDK)/components/http/src/memfault_http_client.c \
+	$(MEMFAULT_SDK)/components/http/src/memfault_http_client_post_chunk.c
+
+# Demo — exclude files with computed gotos (not supported in WASM)
+MEMFAULT_DEMO_SRCS := \
+	$(MEMFAULT_SDK)/components/demo/src/memfault_demo_shell.c \
+	$(MEMFAULT_SDK)/components/demo/src/memfault_demo_shell_commands.c \
+	$(MEMFAULT_SDK)/components/demo/src/memfault_demo_cli_drain_chunks.c \
+	$(MEMFAULT_SDK)/components/demo/src/memfault_demo_cli_log.c
+
+MEMFAULT_ZEPHYR_SRCS := \
+	$(MEMFAULT_SDK)/ports/zephyr/common/memfault_platform_core.c \
+	$(MEMFAULT_SDK)/ports/zephyr/common/memfault_platform_debug_log.c \
+	$(MEMFAULT_SDK)/ports/zephyr/common/memfault_platform_lock.c \
+	$(MEMFAULT_SDK)/ports/zephyr/common/memfault_platform_system_time.c \
+	$(MEMFAULT_SDK)/ports/zephyr/common/memfault_zephyr_ram_regions.c \
+	$(MEMFAULT_SDK)/ports/zephyr/common/metrics/memfault_platform_metrics.c
+
+MEMFAULT_SRCS := $(MEMFAULT_CORE_SRCS) $(MEMFAULT_UTIL_SRCS) \
+	$(MEMFAULT_PANICS_SRCS) $(MEMFAULT_METRICS_SRCS) \
+	$(MEMFAULT_HTTP_SRCS) $(MEMFAULT_DEMO_SRCS) \
+	$(MEMFAULT_ZEPHYR_SRCS)
 
 # Note: These Zephyr files are EXCLUDED (replaced by shims above):
 #   scripts/native_simulator/common/src/main.c -> nsi_main_emscripten.c
@@ -259,7 +334,7 @@ SHIM_SRCS := \
 # ============================================================
 # All sources
 # ============================================================
-ALL_SRCS := $(ZEPHYR_SRCS) $(APP_SRCS) $(SHIM_SRCS)
+ALL_SRCS := $(ZEPHYR_SRCS) $(APP_SRCS) $(SHIM_SRCS) $(MEMFAULT_SRCS)
 
 # Generate unique object names by converting full paths to flat names
 # e.g., /path/to/kernel/sem.c -> kernel_sem.o

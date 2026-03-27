@@ -124,12 +124,13 @@ extern const union shell_cmd_entry shell_cmd_devmem;
 extern const union shell_cmd_entry shell_cmd_help;
 extern const union shell_cmd_entry shell_cmd_history;
 extern const union shell_cmd_entry shell_cmd_kernel;
+extern const union shell_cmd_entry shell_cmd_mflt;
 extern const union shell_cmd_entry shell_cmd_rem;
 extern const union shell_cmd_entry shell_cmd_resize;
 extern const union shell_cmd_entry shell_cmd_retval;
 extern const union shell_cmd_entry shell_cmd_shell;
 
-#define NUM_SHELL_ROOT_CMDS 11
+#define NUM_SHELL_ROOT_CMDS 12
 static union shell_cmd_entry shell_root_cmds_storage[NUM_SHELL_ROOT_CMDS];
 union shell_cmd_entry *_shell_root_cmds_list_start = 0;
 union shell_cmd_entry *_shell_root_cmds_list_end = 0;
@@ -196,6 +197,24 @@ void __stdout_hook_install(int (*hook)(int c))
     (void)hook;
 }
 
+/*
+ * In WASM, all Zephyr threads are real pthreads running concurrently.
+ * The original nsif_cpu0_irq_raised_from_sw in irq_handler.c checks
+ * posix_is_cpu_running() and crashes if called from a "HW thread".
+ * In WASM this check is invalid since all threads run concurrently.
+ * The original is renamed to _original via the override header.
+ */
+extern void posix_irq_handler(void);
+extern int hw_irq_ctrl_get_highest_prio_irq(void);
+
+#undef nsif_cpu0_irq_raised_from_sw
+void nsif_cpu0_irq_raised_from_sw(void)
+{
+    if (hw_irq_ctrl_get_highest_prio_irq() != -1) {
+        posix_irq_handler();
+    }
+}
+
 /* ============================================================
  * Populate iterable section arrays at startup
  * ============================================================ */
@@ -232,6 +251,7 @@ static void _init_iterable_sections(void)
     shell_root_cmds_storage[4] = shell_cmd_help;
     shell_root_cmds_storage[5] = shell_cmd_history;
     shell_root_cmds_storage[6] = shell_cmd_kernel;
+    shell_root_cmds_storage[11] = shell_cmd_mflt;
     shell_root_cmds_storage[7] = shell_cmd_rem;
     shell_root_cmds_storage[8] = shell_cmd_resize;
     shell_root_cmds_storage[9] = shell_cmd_retval;

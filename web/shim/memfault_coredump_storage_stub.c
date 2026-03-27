@@ -1,0 +1,86 @@
+/*
+ * Stubs for WASM: coredump storage, platform boot, debug halt.
+ */
+#include <stddef.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include "memfault/panics/platform/coredump.h"
+#include "memfault/core/platform/core.h"
+#include "memfault/core/platform/device_info.h"
+
+void memfault_platform_coredump_storage_get_info(sMfltCoredumpStorageInfo *info)
+{
+    *info = (sMfltCoredumpStorageInfo){
+        .size = 0,
+    };
+}
+
+bool memfault_platform_coredump_storage_read(uint32_t offset, void *data,
+                                              size_t read_len)
+{
+    return false;
+}
+
+bool memfault_platform_coredump_storage_erase(uint32_t offset, size_t erase_len)
+{
+    return true;
+}
+
+bool memfault_platform_coredump_storage_write(uint32_t offset,
+                                               const void *data,
+                                               size_t data_len)
+{
+    return false;
+}
+
+void memfault_platform_coredump_storage_clear(void)
+{
+}
+
+bool memfault_coredump_has_valid_coredump(size_t *total_size_out)
+{
+    if (total_size_out) {
+        *total_size_out = 0;
+    }
+    return false;
+}
+
+/* Debug halt — no debugger in WASM */
+void memfault_platform_halt_if_debugging(void)
+{
+    /* No-op */
+}
+
+/* Platform boot — calls the Zephyr port's static init.
+ * Since prv_boot_memfault is static in memfault_platform_core.c,
+ * and it's registered as SYS_INIT which we bypass, we need to
+ * call the internal init functions directly. */
+#include "memfault/core/reboot_tracking.h"
+#include "memfault/core/event_storage.h"
+#include "memfault/core/trace_event.h"
+#include "memfault/core/build_info.h"
+#include "memfault/metrics/metrics.h"
+#include "memfault/ports/reboot_reason.h"
+
+/* Our own storage buffers for the boot sequence */
+static uint8_t s_mflt_reboot_tracking[64];
+static uint8_t s_mflt_event_storage[CONFIG_MEMFAULT_EVENT_STORAGE_SIZE];
+
+int memfault_platform_boot(void)
+{
+    sResetBootupInfo reset_info = { 0 };
+    memfault_reboot_reason_get(&reset_info);
+    memfault_reboot_tracking_boot(s_mflt_reboot_tracking, &reset_info);
+
+    const sMemfaultEventStorageImpl *evt_storage =
+        memfault_events_storage_boot(s_mflt_event_storage, sizeof(s_mflt_event_storage));
+    memfault_trace_event_boot(evt_storage);
+
+    sMemfaultMetricBootInfo boot_info = {
+        .unexpected_reboot_count = memfault_reboot_tracking_get_crash_count(),
+    };
+    memfault_metrics_boot(evt_storage, &boot_info);
+
+    memfault_build_info_dump();
+    return 0;
+}

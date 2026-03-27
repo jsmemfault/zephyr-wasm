@@ -257,6 +257,11 @@ int main(void)
 	extern void wasm_shell_backend_init(void);
 	wasm_shell_backend_init();
 	printf("Shell backend initialized\n");
+
+	/* Initialize Memfault (bypassed SYS_INIT) */
+	extern int memfault_platform_boot(void);
+	int mflt_rc = memfault_platform_boot();
+	printf("Memfault boot: %d\n", mflt_rc);
 #endif
 
 	/* The shell runs on its own thread — just keep the main thread alive */
