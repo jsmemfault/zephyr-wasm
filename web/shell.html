@@ -109,6 +109,36 @@
     window.onerror = function() {
       Module.setStatus('Error - check console');
     };
+
+    /* Keyboard input — capture keystrokes and push to WASM ring buffer */
+    document.addEventListener('keydown', function(e) {
+      console.log('keydown: ' + e.key + ' (Module._keyboard_push_char: ' + (typeof Module._keyboard_push_char) + ')');
+      if (!Module._keyboard_push_char) {
+        console.log('keyboard_push_char not yet available');
+        return;
+      }
+
+      var c = 0;
+      if (e.key.length === 1) {
+        c = e.key.charCodeAt(0);
+      } else {
+        switch (e.key) {
+          case 'Enter':     c = 13; break;
+          case 'Backspace': c = 8;  break;
+          case 'Tab':       c = 9;  break;
+          case 'Escape':    c = 27; break;
+          case 'ArrowUp':    c = 0x1b; Module._keyboard_push_char(c); Module._keyboard_push_char(0x5b); c = 0x41; break;
+          case 'ArrowDown':  c = 0x1b; Module._keyboard_push_char(c); Module._keyboard_push_char(0x5b); c = 0x42; break;
+          case 'ArrowRight': c = 0x1b; Module._keyboard_push_char(c); Module._keyboard_push_char(0x5b); c = 0x43; break;
+          case 'ArrowLeft':  c = 0x1b; Module._keyboard_push_char(c); Module._keyboard_push_char(0x5b); c = 0x44; break;
+          default: return;  /* Don't prevent default for unhandled keys */
+        }
+      }
+      if (c) {
+        Module._keyboard_push_char(c);
+      }
+      e.preventDefault();
+    });
   </script>
   {{{ SCRIPT }}}
 </body>

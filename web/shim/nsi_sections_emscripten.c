@@ -98,20 +98,43 @@ struct log_backend *_log_backend_list_end = 0;
 /* ============================================================
  * Log const/dynamic lists (empty - no log sources registered)
  * ============================================================ */
-void *_log_const_list_start = 0;
-void *_log_const_list_end = 0;
-void *_log_dynamic_list_start = 0;
-void *_log_dynamic_list_end = 0;
+/* Types must match what the logging headers declare */
+#include <zephyr/logging/log_core.h>
+struct log_source_const_data *_log_const_list_start = 0;
+struct log_source_const_data *_log_const_list_end = 0;
+struct log_source_dynamic_data *_log_dynamic_list_start = 0;
+struct log_source_dynamic_data *_log_dynamic_list_end = 0;
 void *_log_link_list_start = 0;
 void *_log_link_list_end = 0;
 
 /* ============================================================
- * Shell lists (empty for now)
+ * Shell lists
  * ============================================================ */
+#include <zephyr/shell/shell.h>
+
+/* Shell instances (empty — shell is initialized manually, not via iteration) */
 void *_shell_list_start = 0;
 void *_shell_list_end = 0;
-void *_shell_root_cmds_list_start = 0;
-void *_shell_root_cmds_list_end = 0;
+
+/* Shell root commands — registered via SHELL_CMD_REGISTER (now non-static) */
+extern const union shell_cmd_entry shell_cmd_cfb;
+extern const union shell_cmd_entry shell_cmd_clear;
+extern const union shell_cmd_entry shell_cmd_device;
+extern const union shell_cmd_entry shell_cmd_devmem;
+extern const union shell_cmd_entry shell_cmd_help;
+extern const union shell_cmd_entry shell_cmd_history;
+extern const union shell_cmd_entry shell_cmd_kernel;
+extern const union shell_cmd_entry shell_cmd_rem;
+extern const union shell_cmd_entry shell_cmd_resize;
+extern const union shell_cmd_entry shell_cmd_retval;
+extern const union shell_cmd_entry shell_cmd_shell;
+
+#define NUM_SHELL_ROOT_CMDS 11
+static union shell_cmd_entry shell_root_cmds_storage[NUM_SHELL_ROOT_CMDS];
+union shell_cmd_entry *_shell_root_cmds_list_start = 0;
+union shell_cmd_entry *_shell_root_cmds_list_end = 0;
+
+/* Subcmds and dynamic subcmds (empty — static subcmds are inline) */
 void *_shell_subcmds_list_start = 0;
 void *_shell_subcmds_list_end = 0;
 void *_shell_dynamic_subcmds_list_start = 0;
@@ -201,4 +224,18 @@ static void _init_iterable_sections(void)
     k_heap_init(&_system_heap, _system_heap.heap.init_mem,
                 _system_heap.heap.init_bytes);
 
+    /* Shell root commands — sorted alphabetically (shell expects sorted) */
+    shell_root_cmds_storage[0] = shell_cmd_cfb;
+    shell_root_cmds_storage[1] = shell_cmd_clear;
+    shell_root_cmds_storage[2] = shell_cmd_device;
+    shell_root_cmds_storage[3] = shell_cmd_devmem;
+    shell_root_cmds_storage[4] = shell_cmd_help;
+    shell_root_cmds_storage[5] = shell_cmd_history;
+    shell_root_cmds_storage[6] = shell_cmd_kernel;
+    shell_root_cmds_storage[7] = shell_cmd_rem;
+    shell_root_cmds_storage[8] = shell_cmd_resize;
+    shell_root_cmds_storage[9] = shell_cmd_retval;
+    shell_root_cmds_storage[10] = shell_cmd_shell;
+    _shell_root_cmds_list_start = &shell_root_cmds_storage[0];
+    _shell_root_cmds_list_end = &shell_root_cmds_storage[NUM_SHELL_ROOT_CMDS];
 }

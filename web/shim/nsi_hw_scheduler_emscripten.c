@@ -4,6 +4,7 @@
  */
 #include <stdint.h>
 #include <stdbool.h>
+#include <limits.h>
 #include <stdio.h>
 #include "nsi_hw_scheduler.h"
 #include "nsi_tasks.h"
@@ -14,13 +15,13 @@ uint64_t nsi_simu_time;
 /* HW event registration - constructor-based for emscripten */
 #define MAX_HW_EVENTS 32
 
-struct nsi_hw_event_st {
+struct emscripten_hw_event {
     uint64_t *timer;
     void (*callback)(void);
     int prio;
 };
 
-static struct nsi_hw_event_st hw_events[MAX_HW_EVENTS];
+static struct emscripten_hw_event hw_events[MAX_HW_EVENTS];
 static int n_hw_events;
 static uint64_t end_of_time = UINT64_MAX;
 static bool stop_requested;
@@ -40,6 +41,8 @@ void nsi_hws_init(void)
     /* No signal handlers in WASM */
     nsi_simu_time = 0;
     stop_requested = false;
+
+    /* HW events registered via NSI_HW_EVENT macro override (constructors) */
 }
 
 void nsi_hws_cleanup(void)
@@ -83,13 +86,23 @@ void nsi_hws_one_event(void)
 
     nsi_simu_time = next_time;
 
-    /* Fire all events at this time, by priority */
-    for (int prio = 0; prio < 100; prio++) {
+    /* Fire all events at this time, sorted by priority.
+     * Simple approach: scan all priorities that are actually registered. */
+    bool fired;
+    do {
+        fired = false;
+        int lowest_prio = INT32_MAX;
+        int lowest_idx = -1;
         for (int i = 0; i < n_hw_events; i++) {
             if (*hw_events[i].timer == nsi_simu_time &&
-                hw_events[i].prio == prio) {
-                hw_events[i].callback();
+                hw_events[i].prio < lowest_prio) {
+                lowest_prio = hw_events[i].prio;
+                lowest_idx = i;
             }
         }
-    }
+        if (lowest_idx >= 0) {
+            hw_events[lowest_idx].callback();
+            fired = true;
+        }
+    } while (fired);
 }

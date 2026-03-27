@@ -120,6 +120,47 @@
     }
 
 /*
+ * Override TYPE_SECTION_ITERABLE to drop the section attribute.
+ * The variable placement (__in_section) is ignored by WASM anyway,
+ * but we redefine it to ensure consistency.
+ */
+#undef TYPE_SECTION_ITERABLE
+#define TYPE_SECTION_ITERABLE(type, varname, secname, section_postfix) \
+    __attribute__((__used__)) type varname
+
+/*
+ * Override NSI_HW_EVENT to use runtime registration instead of
+ * linker sections. We must include the original header first to get
+ * its dependencies, then set the include guard so it can't redefine
+ * our override when irq_ctrl.c #includes it later.
+ */
+#include "nsi_hws_models_if.h"
+/* Now prevent nsi_hws_models_if.h from being included again */
+#undef NSI_HW_EVENT
+#define NSI_HW_EVENT(t, fn, prio)                                          \
+    __attribute__((constructor(250)))                                        \
+    static void UTIL_CAT(_nsi_hw_event_register_, fn)(void) {              \
+        extern void emscripten_register_hw_event(uint64_t *timer,          \
+                                                  void (*callback)(void),  \
+                                                  int p);                  \
+        emscripten_register_hw_event(&t, fn, prio);                        \
+    }
+
+/* Shell commands — drop static so we can reference them from sections shim */
+#include <zephyr/shell/shell.h>
+#undef SHELL_CMD_ARG_REGISTER
+#define SHELL_CMD_ARG_REGISTER(syntax, subcmd, help, handler,              \
+                               mandatory, optional)                        \
+    static const struct shell_static_entry UTIL_CAT(_shell_, syntax) =     \
+    SHELL_CMD_ARG(syntax, subcmd, help, handler, mandatory, optional);     \
+    const TYPE_SECTION_ITERABLE(union shell_cmd_entry,                     \
+        UTIL_CAT(shell_cmd_, syntax), shell_root_cmds,                     \
+        UTIL_CAT(shell_cmd_, syntax)                                       \
+    ) = {                                                                  \
+        .entry = &UTIL_CAT(_shell_, syntax)                                \
+    }
+
+/*
  * Rename main() -> app_main() globally so that:
  * - src/main.c defines app_main() instead of main()
  * - kernel/init.c bg_thread_main calls app_main() instead of main()

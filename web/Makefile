@@ -78,6 +78,8 @@ LDFLAGS := \
 	-sASSERTIONS=2 \
 	-sSTACK_OVERFLOW_CHECK=2 \
 	-sALLOW_TABLE_GROWTH \
+	-sEXPORTED_FUNCTIONS='["_main","_keyboard_push_char"]' \
+	-sEXPORTED_RUNTIME_METHODS='["ccall","cwrap"]' \
 	-g3 \
 	-Os
 
@@ -240,7 +242,9 @@ SHIM_SRCS := \
 	$(SHIM_DIR)/log_backend_emscripten.c \
 	$(SHIM_DIR)/nsi_sections_emscripten.c \
 	$(SHIM_DIR)/emscripten_init_hooks.c \
-	$(SHIM_DIR)/entropy_emscripten.c
+	$(SHIM_DIR)/entropy_emscripten.c \
+	$(SHIM_DIR)/keyboard_emscripten.c \
+	$(SHIM_DIR)/shell_wasm.c
 
 # Note: These Zephyr files are EXCLUDED (replaced by shims above):
 #   scripts/native_simulator/common/src/main.c -> nsi_main_emscripten.c

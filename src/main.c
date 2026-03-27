@@ -135,7 +135,8 @@ static void terminal_scroll(struct terminal *t)
 	memset(t->screen[t->rows - 1], ' ', t->cols);
 }
 
-static void terminal_redraw(struct terminal *t)
+/* Non-static so shell_wasm.c can trigger redraws */
+void terminal_redraw(struct terminal *t)
 {
 	char line_buf[TERM_MAX_COLS + 1];
 
@@ -150,8 +151,35 @@ static void terminal_redraw(struct terminal *t)
 	cfb_framebuffer_finalize(t->display);
 }
 
-static void terminal_putchar(struct terminal *t, char c)
+/* ANSI escape code state machine */
+static int esc_state; /* 0=normal, 1=got ESC, 2=got ESC[ */
+
+/* Non-static so shell_wasm.c can write characters */
+void terminal_putchar(struct terminal *t, char c)
 {
+	/* Strip ANSI escape sequences (ESC[...X) */
+	if (esc_state == 1) {
+		if (c == '[') {
+			esc_state = 2;
+		} else {
+			esc_state = 0; /* Unknown ESC sequence, ignore */
+		}
+		return;
+	}
+	if (esc_state == 2) {
+		/* Consume parameter bytes (0x30-0x3F) and intermediate (0x20-0x2F) */
+		if ((c >= '0' && c <= '?') || (c >= ' ' && c <= '/')) {
+			return; /* Still in sequence */
+		}
+		/* Final byte (0x40-0x7E) ends the sequence */
+		esc_state = 0;
+		return;
+	}
+	if (c == '\033') {
+		esc_state = 1;
+		return;
+	}
+
 	if (c == '\n') {
 		t->cursor_col = 0;
 		t->cursor_row++;
@@ -224,27 +252,31 @@ int main(void)
 
 	terminal_redraw(&term);
 
-	/* Main loop - keep the display alive */
-	int tick = 0;
+#ifdef __EMSCRIPTEN__
+	/* Initialize the Zephyr shell backend for WASM */
+	extern void wasm_shell_backend_init(void);
+	wasm_shell_backend_init();
+	printf("Shell backend initialized\n");
+#endif
 
+	/* The shell runs on its own thread — just keep the main thread alive */
 	while (1) {
-		k_sleep(K_MSEC(1000));
-		tick++;
-
-		/* Update a simple status line at the bottom */
-		snprintf(buf, sizeof(buf), "Uptime: %ds", tick);
-		/* Clear bottom row */
-		memset(term.screen[term.rows - 1], ' ', term.cols);
-		/* Write status at bottom-left */
-		size_t len = strlen(buf);
-
-		if (len > term.cols) {
-			len = term.cols;
-		}
-		memcpy(term.screen[term.rows - 1], buf, len);
-
-		terminal_redraw(&term);
+		k_sleep(K_FOREVER);
 	}
 
 	return 0;
+}
+
+/*
+ * Global wrappers for the shell backend to write to our terminal.
+ * These bridge the shell_wasm.c transport to our terminal state.
+ */
+void wasm_terminal_putchar(char c)
+{
+	terminal_putchar(&term, c);
+}
+
+void wasm_terminal_redraw(void)
+{
+	terminal_redraw(&term);
 }
