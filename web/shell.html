@@ -165,6 +165,184 @@
       text-decoration: none;
     }
 
+    /* Summary / demo section */
+    .summary {
+      background: linear-gradient(180deg, #001a2e 0%, #002b49 100%);
+      border-top: 2px solid #00a9ce;
+      padding: 48px 24px;
+    }
+
+    .summary-inner {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .summary h2 {
+      color: #00a9ce;
+      font-size: 1.4em;
+      margin: 40px 0 16px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #0a4a6b;
+    }
+
+    .summary h2:first-child {
+      margin-top: 0;
+    }
+
+    .summary .lead {
+      font-size: 1.1em;
+      line-height: 1.7;
+      color: #b0c8d8;
+    }
+
+    .summary .lead strong {
+      color: #e8edf2;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 24px;
+      margin: 24px 0;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      flex: 1;
+      min-width: 140px;
+      background: rgba(0, 169, 206, 0.08);
+      border: 1px solid rgba(0, 169, 206, 0.2);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2em;
+      font-weight: 700;
+      color: #00a9ce;
+    }
+
+    .stat-label {
+      font-size: 0.8em;
+      color: #5a8fa8;
+      margin-top: 4px;
+    }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .arch-card {
+      background: #001a2e;
+      border: 1px solid #0a3a5a;
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    .arch-card h3 {
+      color: #7ec8e3;
+      font-size: 0.95em;
+      margin-bottom: 8px;
+    }
+
+    .arch-card p {
+      font-size: 0.85em;
+      color: #8aa8b8;
+      line-height: 1.6;
+    }
+
+    .arch-card code {
+      background: rgba(0, 169, 206, 0.12);
+      color: #7ec8e3;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.9em;
+    }
+
+    .future-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .future-card {
+      border-radius: 8px;
+      padding: 20px;
+      border: 1px solid #0a3a5a;
+    }
+
+    .future-card.near { background: rgba(0, 169, 206, 0.08); border-color: rgba(0, 169, 206, 0.25); }
+    .future-card.mid  { background: rgba(126, 200, 227, 0.06); border-color: rgba(126, 200, 227, 0.2); }
+    .future-card.far  { background: rgba(90, 143, 168, 0.06); border-color: rgba(90, 143, 168, 0.2); }
+
+    .future-tag {
+      font-size: 0.7em;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #00a9ce;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .future-card h3 {
+      color: #e8edf2;
+      font-size: 1em;
+      margin-bottom: 10px;
+    }
+
+    .future-card ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .future-card li {
+      font-size: 0.85em;
+      color: #8aa8b8;
+      padding: 4px 0;
+      padding-left: 16px;
+      position: relative;
+      line-height: 1.5;
+    }
+
+    .future-card li::before {
+      content: '\2022';
+      color: #00a9ce;
+      position: absolute;
+      left: 0;
+    }
+
+    .try-it {
+      background: #001a2e;
+      border: 1px solid #0a4a6b;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 16px 0;
+    }
+
+    .try-it p {
+      color: #8aa8b8;
+      margin-bottom: 12px;
+    }
+
+    .cmd-list {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.85em;
+      line-height: 2;
+      color: #7ec8e3;
+    }
+
+    .cmd-list code {
+      background: rgba(0, 169, 206, 0.12);
+      color: #00a9ce;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
     .spinner {
       display: inline-block;
       animation: spin 1s linear infinite;
@@ -206,6 +384,134 @@
     Zephyr RTOS compiled to WebAssembly via Emscripten &bull;
     CFB framebuffer rendered to HTML5 Canvas &bull;
     Memfault telemetry via fetch() proxy
+  </div>
+
+  <!-- Demo summary section -->
+  <div class="summary">
+    <div class="summary-inner">
+
+      <h2>What Is This?</h2>
+      <p class="lead">
+        A <strong>real Zephyr RTOS kernel</strong> running in your browser &mdash;
+        not a simulation, not a mockup. The actual kernel scheduler, threads, timers,
+        shell, CFB display subsystem, and Memfault SDK, all executing as
+        <strong>151KB of WebAssembly</strong>.
+      </p>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-value">~100</div>
+          <div class="stat-label">Zephyr source files compiled</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">14</div>
+          <div class="stat-label">Custom WASM shim files</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">151KB</div>
+          <div class="stat-label">WASM binary size</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">&lt;2s</div>
+          <div class="stat-label">Boot to shell prompt</div>
+        </div>
+      </div>
+
+      <h2>How It Works</h2>
+      <div class="arch-grid">
+        <div class="arch-card">
+          <h3>Two-Step Build</h3>
+          <p>Docker builds Zephyr <code>native_sim/64</code> to generate headers
+          (autoconf.h, devicetree). Then a standalone <code>emcc</code> Makefile
+          compiles ~100 Zephyr sources directly to WASM, replacing ~20 POSIX/HAL
+          files with Emscripten shims.</p>
+        </div>
+        <div class="arch-card">
+          <h3>Linker Section Bypass</h3>
+          <p>WASM doesn&rsquo;t support ELF linker sections. Zephyr&rsquo;s
+          <code>STRUCT_SECTION_ITERABLE</code>, <code>SYS_INIT</code>, and
+          <code>DEVICE_DEFINE</code> are all overridden to use runtime
+          registration via <code>__attribute__((constructor))</code> and
+          pointer-based arrays.</p>
+        </div>
+        <div class="arch-card">
+          <h3>Threading Model</h3>
+          <p><code>-sPROXY_TO_PTHREAD</code> runs the Zephyr kernel on a Web Worker.
+          The NCE/NCT thread emulator creates real pthreads for each Zephyr thread.
+          Canvas rendering happens on the main thread via
+          <code>MAIN_THREAD_EM_ASM</code>.</p>
+        </div>
+        <div class="arch-card">
+          <h3>Display Pipeline</h3>
+          <p>CFB renders text to a mono VPACKED framebuffer. A custom display driver
+          converts to ARGB8888, then JavaScript blits to an HTML5 Canvas via
+          <code>ImageData</code>. JetBrains Mono bitmap font rasterized from TTF.</p>
+        </div>
+        <div class="arch-card">
+          <h3>Memfault Integration</h3>
+          <p>The Memfault Firmware SDK compiles natively to WASM. Chunks are posted
+          via <code>fetch()</code> to a same-origin Python proxy that forwards to
+          <code>chunks.memfault.com</code> with the project key. Heartbeats, reboot
+          tracking, and metrics all functional.</p>
+        </div>
+        <div class="arch-card">
+          <h3>Keyboard &amp; Shell</h3>
+          <p>Browser <code>keydown</code> events push to a SharedArrayBuffer ring
+          buffer. A custom Zephyr shell backend reads from it and routes output
+          through the CFB terminal. Full Zephyr shell with all registered commands.</p>
+        </div>
+      </div>
+
+      <h2>Where This Goes</h2>
+      <div class="future-grid">
+        <div class="future-card near">
+          <div class="future-tag">Near-term</div>
+          <h3>QA &amp; Dogfooding</h3>
+          <ul>
+            <li>Virtual devices in the wefault QA fleet &mdash; spin up in a browser</li>
+            <li>Test Memfault SDK integration without hardware</li>
+            <li>CI runs in headless Chrome &mdash; no dev boards needed</li>
+            <li>Regression testing: SDK vs. every Zephyr release</li>
+          </ul>
+        </div>
+        <div class="future-card mid">
+          <div class="future-tag">Medium-term</div>
+          <h3>Product &amp; Customers</h3>
+          <ul>
+            <li>Interactive docs: live Zephyr terminal in integration guides</li>
+            <li>Customer sandbox: try Memfault with a virtual device instantly</li>
+            <li>Onboarding: new engineers get a working device in 3 seconds</li>
+            <li>SDK test harness for automated validation</li>
+          </ul>
+        </div>
+        <div class="future-card far">
+          <div class="future-tag">Long-term</div>
+          <h3>Platform</h3>
+          <ul>
+            <li>Multi-device simulation: 100 virtual devices, different FW versions</li>
+            <li>Peripheral simulation: sensors, flash, network via JS shims</li>
+            <li>Training platform: firmware courses with instant hands-on labs</li>
+            <li>Digital twin for fleet management visualization</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Try It</h2>
+      <div class="try-it">
+        <p>Scroll up and type in the terminal:</p>
+        <div class="cmd-list">
+          <code>help</code> &mdash; list all Zephyr shell commands<br>
+          <code>kernel version</code> &mdash; show Zephyr kernel version<br>
+          <code>kernel uptime</code> &mdash; live uptime counter<br>
+          <code>kernel threads</code> &mdash; list running threads<br>
+          <code>mflt heartbeat</code> &mdash; trigger a Memfault heartbeat<br>
+          <code>mflt post_chunks</code> &mdash; send telemetry to Memfault cloud<br>
+          <code>mflt device_info</code> &mdash; show device identity<br>
+          <code>device list</code> &mdash; list Zephyr devices
+        </div>
+      </div>
+
+    </div>
   </div>
 
   <script type="text/javascript">
