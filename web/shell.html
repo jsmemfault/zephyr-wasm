@@ -99,6 +99,23 @@
       font-weight: 600;
     }
 
+    .terminal-row {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .side-image {
+      flex-shrink: 0;
+    }
+
+    .side-image img {
+      height: 200px;
+      width: auto;
+      border-radius: 8px;
+      opacity: 0.9;
+    }
+
     /* Canvas container */
     #canvas-container {
       border: 1px solid #0a4a6b;
@@ -368,8 +385,13 @@
 
   <div class="main">
     <div class="terminal-label">CFB Terminal &mdash; 80&times;25</div>
-    <div id="canvas-container">
-      <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="0"></canvas>
+    <div class="terminal-row">
+      <div id="canvas-container">
+        <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="0"></canvas>
+      </div>
+      <div class="side-image">
+        <img src="10yearsofzephyr.png" alt="10 Years of Zephyr">
+      </div>
     </div>
     <div class="info-bar">
       <div class="info-item">Powered by <strong>Zephyr RTOS</strong></div>

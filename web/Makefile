@@ -360,6 +360,7 @@ $(foreach s,$(ALL_SRCS),$(eval $(call compile_rule,$(s))))
 # Link all objects into the final WASM output
 $(TARGET): $(ALL_OBJS) | $(BUILD_DIR)
 	$(EMCC) $(ALL_OBJS) $(LDFLAGS) -o $@
+	cp -f $(abspath 10yearsofzephyr.png) $(BUILD_DIR)/ 2>/dev/null || true
 	@echo ""
 	@echo "=== Build complete ==="
 	@echo "Output: $(TARGET)"
