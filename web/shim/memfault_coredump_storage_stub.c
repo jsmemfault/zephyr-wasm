@@ -65,6 +65,31 @@ void memfault_platform_halt_if_debugging(void)
     /* No-op */
 }
 
+/*
+ * Derive a build ID from compile-time constants.
+ * This gives each build a unique ID so Memfault can match symbol files.
+ * The SDK's g_memfault_sdk_derived_build_id is patched at startup.
+ */
+#include "memfault/core/build_info.h"
+
+extern uint8_t g_memfault_sdk_derived_build_id[];
+
+__attribute__((constructor(250)))
+static void _set_build_id(void)
+{
+    /* Simple hash of build timestamp string */
+    const char *ts = __DATE__ " " __TIME__;
+    uint8_t hash[20] = {0};
+    for (int i = 0; ts[i]; i++) {
+        hash[i % 20] ^= (uint8_t)ts[i];
+        hash[(i + 7) % 20] += (uint8_t)ts[i];
+    }
+    /* Mark as a valid "MemfaultBuildIdType_MemfaultBuildIdSha1" */
+    for (int i = 0; i < 20; i++) {
+        g_memfault_sdk_derived_build_id[i] = hash[i];
+    }
+}
+
 /* Platform boot — calls the Zephyr port's static init.
  * Since prv_boot_memfault is static in memfault_platform_core.c,
  * and it's registered as SYS_INIT which we bypass, we need to

@@ -20,7 +20,15 @@ static int cmd_mflt_post_chunks(const struct shell *sh, size_t argc,
                                  char **argv)
 {
     shell_print(sh, "Posting Memfault data...");
-    memfault_http_client_post_chunk();
+    /* Call post_chunk multiple times to drain pending messages.
+     * Each call sends one chunk and advances the packetizer. */
+    for (int i = 0; i < 10; i++) {
+        int rc = memfault_http_client_post_chunk();
+        if (rc != 0) {
+            break;  /* No more data */
+        }
+        shell_print(sh, "  chunk %d sent", i + 1);
+    }
     return 0;
 }
 

@@ -197,23 +197,8 @@ void __stdout_hook_install(int (*hook)(int c))
     (void)hook;
 }
 
-/*
- * In WASM, all Zephyr threads are real pthreads running concurrently.
- * The original nsif_cpu0_irq_raised_from_sw in irq_handler.c checks
- * posix_is_cpu_running() and crashes if called from a "HW thread".
- * In WASM this check is invalid since all threads run concurrently.
- * The original is renamed to _original via the override header.
- */
-extern void posix_irq_handler(void);
-extern int hw_irq_ctrl_get_highest_prio_irq(void);
-
-#undef nsif_cpu0_irq_raised_from_sw
-void nsif_cpu0_irq_raised_from_sw(void)
-{
-    if (hw_irq_ctrl_get_highest_prio_irq() != -1) {
-        posix_irq_handler();
-    }
-}
+/* posix_is_cpu_running() is #defined to 1 in the override header,
+ * so nsif_cpu0_irq_raised_from_sw's thread check always passes. */
 
 /* ============================================================
  * Populate iterable section arrays at startup

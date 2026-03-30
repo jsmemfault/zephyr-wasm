@@ -160,10 +160,7 @@
         .entry = &UTIL_CAT(_shell_, syntax)                                \
     }
 
-/* Override nsif_cpu0_irq_raised_from_sw — the original checks
- * posix_is_cpu_running() and crashes if called from "wrong" thread.
- * In WASM all threads are concurrent pthreads, so the check is invalid. */
-#define nsif_cpu0_irq_raised_from_sw nsif_cpu0_irq_raised_from_sw_original
+/* WASM threading fix — see shim/irq_handler_emscripten.c */
 
 /*
  * Rename main() -> app_main() globally so that:

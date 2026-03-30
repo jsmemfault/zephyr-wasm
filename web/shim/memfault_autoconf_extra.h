@@ -13,7 +13,9 @@
 #define CONFIG_MEMFAULT_REBOOT_TRACKING_REGION ".noinit.mflt_reboot_info"
 #define CONFIG_MEMFAULT_INIT_PRIORITY 40
 #define CONFIG_MEMFAULT_INIT_LEVEL_POST_KERNEL 1
-#define CONFIG_MEMFAULT_CRC16_BUILTIN 1
+/* Do NOT define CONFIG_MEMFAULT_CRC16_BUILTIN — the SDK's own
+ * CRC16 implementation will be used instead of Zephyr's.
+ * (The Zephyr port checks #if defined(), not the value.) */
 
 /* Reboot tracking */
 #define CONFIG_MEMFAULT_RECORD_REBOOT_ON_SYSTEM_INIT 1

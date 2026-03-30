@@ -190,7 +190,7 @@ ZEPHYR_SRCS += \
 	$(ZEPHYR_BASE)/boards/native/native_sim/cmdline.c \
 	$(ZEPHYR_BASE)/boards/native/native_sim/cpu_wait.c \
 	$(ZEPHYR_BASE)/boards/native/native_sim/nsi_if.c \
-	$(ZEPHYR_BASE)/boards/native/native_sim/irq_handler.c \
+	$(SHIM_DIR)/irq_handler_emscripten.c \
 	$(ZEPHYR_BASE)/boards/native/native_sim/misc.c \
 	$(ZEPHYR_BASE)/boards/native/native_sim/posix_arch_if.c
 

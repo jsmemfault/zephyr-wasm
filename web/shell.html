@@ -124,7 +124,7 @@
       } else {
         switch (e.key) {
           case 'Enter':     c = 13; break;
-          case 'Backspace': c = 8;  break;
+          case 'Backspace': c = 127; break;  /* DEL — Zephyr shell expects this */
           case 'Tab':       c = 9;  break;
           case 'Escape':    c = 27; break;
           case 'ArrowUp':    c = 0x1b; Module._keyboard_push_char(c); Module._keyboard_push_char(0x5b); c = 0x41; break;

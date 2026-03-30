@@ -153,27 +153,53 @@ void terminal_redraw(struct terminal *t)
 
 /* ANSI escape code state machine */
 static int esc_state; /* 0=normal, 1=got ESC, 2=got ESC[ */
+static int esc_param; /* Numeric parameter for ESC[ sequences */
 
 /* Non-static so shell_wasm.c can write characters */
 void terminal_putchar(struct terminal *t, char c)
 {
-	/* Strip ANSI escape sequences (ESC[...X) */
+	/* Parse ANSI escape sequences */
 	if (esc_state == 1) {
 		if (c == '[') {
 			esc_state = 2;
+			esc_param = 0;
 		} else {
-			esc_state = 0; /* Unknown ESC sequence, ignore */
+			esc_state = 0;
 		}
 		return;
 	}
 	if (esc_state == 2) {
-		/* Consume parameter bytes (0x30-0x3F) and intermediate (0x20-0x2F) */
-		if ((c >= '0' && c <= '?') || (c >= ' ' && c <= '/')) {
-			return; /* Still in sequence */
+		/* Accumulate numeric parameter */
+		if (c >= '0' && c <= '9') {
+			esc_param = esc_param * 10 + (c - '0');
+			return;
 		}
-		/* Final byte (0x40-0x7E) ends the sequence */
+		/* Handle final byte — interpret cursor movement */
 		esc_state = 0;
-		return;
+		int n = esc_param > 0 ? esc_param : 1;
+		switch (c) {
+		case 'D': /* Cursor left */
+			for (int i = 0; i < n && t->cursor_col > 0; i++)
+				t->cursor_col--;
+			return;
+		case 'C': /* Cursor right */
+			for (int i = 0; i < n && t->cursor_col < t->cols - 1; i++)
+				t->cursor_col++;
+			return;
+		case 'K': /* Erase to end of line */
+			for (int i = t->cursor_col; i < t->cols; i++)
+				t->screen[t->cursor_row][i] = ' ';
+			return;
+		case 'J': /* Erase display (2J = clear all) */
+			if (esc_param == 2) {
+				memset(t->screen, ' ', sizeof(t->screen));
+				t->cursor_col = 0;
+				t->cursor_row = 0;
+			}
+			return;
+		default:
+			return; /* Ignore other sequences */
+		}
 	}
 	if (c == '\033') {
 		esc_state = 1;
@@ -241,6 +267,8 @@ int main(void)
 	/* Show some system info */
 	char buf[64];
 
+	snprintf(buf, sizeof(buf), "Build: %s %s\n", __DATE__, __TIME__);
+	terminal_puts(&term, buf);
 	snprintf(buf, sizeof(buf), "Display: %dx%d\n", term.disp_width, term.disp_height);
 	terminal_puts(&term, buf);
 	snprintf(buf, sizeof(buf), "Font: %dx%d\n", term.font_width, term.font_height);

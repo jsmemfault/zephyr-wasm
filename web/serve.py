@@ -19,7 +19,7 @@ class WASMHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         super().end_headers()
 
     def do_POST(self):
@@ -44,6 +44,8 @@ class WASMHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(b"Accepted (no project key configured)")
             return
 
+        print(f"[proxy] {device_serial}: {len(body)} bytes, "
+              f"first 8: {body[:8].hex() if body else 'empty'}")
         upstream_url = f"{MEMFAULT_CHUNKS_URL}/{device_serial}"
         req = urllib.request.Request(
             upstream_url,
