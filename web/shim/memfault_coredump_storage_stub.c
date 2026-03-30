@@ -90,10 +90,8 @@ static void _set_build_id(void)
     }
 }
 
-/* Platform boot — calls the Zephyr port's static init.
- * Since prv_boot_memfault is static in memfault_platform_core.c,
- * and it's registered as SYS_INIT which we bypass, we need to
- * call the internal init functions directly. */
+/* Platform boot — we own all the buffers since we don't compile
+ * memfault_platform_core.c (its static buffers would conflict). */
 #include "memfault/core/reboot_tracking.h"
 #include "memfault/core/event_storage.h"
 #include "memfault/core/trace_event.h"
@@ -101,25 +99,32 @@ static void _set_build_id(void)
 #include "memfault/metrics/metrics.h"
 #include "memfault/ports/reboot_reason.h"
 
-/* Our own storage buffers for the boot sequence */
-static uint8_t s_mflt_reboot_tracking[64];
-static uint8_t s_mflt_event_storage[CONFIG_MEMFAULT_EVENT_STORAGE_SIZE];
+static uint8_t s_reboot_tracking[MEMFAULT_REBOOT_TRACKING_REGION_SIZE];
+static uint8_t s_event_storage[CONFIG_MEMFAULT_EVENT_STORAGE_SIZE];
 
 int memfault_platform_boot(void)
 {
     sResetBootupInfo reset_info = { 0 };
-    memfault_reboot_reason_get(&reset_info);
-    memfault_reboot_tracking_boot(s_mflt_reboot_tracking, &reset_info);
+    memfault_reboot_tracking_boot(s_reboot_tracking, &reset_info);
 
-    const sMemfaultEventStorageImpl *evt_storage =
-        memfault_events_storage_boot(s_mflt_event_storage, sizeof(s_mflt_event_storage));
-    memfault_trace_event_boot(evt_storage);
+    const sMemfaultEventStorageImpl *evt =
+        memfault_events_storage_boot(s_event_storage, sizeof(s_event_storage));
+    memfault_trace_event_boot(evt);
 
     sMemfaultMetricBootInfo boot_info = {
         .unexpected_reboot_count = memfault_reboot_tracking_get_crash_count(),
     };
-    memfault_metrics_boot(evt_storage, &boot_info);
-
+    memfault_metrics_boot(evt, &boot_info);
     memfault_build_info_dump();
     return 0;
+}
+
+/* Functions that memfault_platform_core.c normally provides */
+void memfault_reboot_reason_get(sResetBootupInfo *info) {
+    *info = (sResetBootupInfo) { .reset_reason = kMfltRebootReason_PowerOnReset };
+}
+
+uint64_t memfault_platform_get_time_since_boot_ms(void) {
+    extern int64_t k_uptime_get(void);
+    return (uint64_t)k_uptime_get();
 }

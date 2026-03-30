@@ -37,7 +37,6 @@ const struct init_entry __init_PRE_KERNEL_2_start[0] = {};
 const struct init_entry __init_POST_KERNEL_start[0] = {};
 const struct init_entry __init_APPLICATION_start[0] = {};
 const struct init_entry __init_end[0] = {};
-/* __init_start is also referenced */
 const struct init_entry __init_start[0] = {};
 
 /* ============================================================

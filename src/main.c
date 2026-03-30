@@ -286,7 +286,7 @@ int main(void)
 	wasm_shell_backend_init();
 	printf("Shell backend initialized\n");
 
-	/* Initialize Memfault (bypassed SYS_INIT) */
+	/* Initialize Memfault (SYS_INIT bypassed) */
 	extern int memfault_platform_boot(void);
 	int mflt_rc = memfault_platform_boot();
 	printf("Memfault boot: %d\n", mflt_rc);

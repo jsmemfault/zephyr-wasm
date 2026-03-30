@@ -41,67 +41,57 @@ static int cmd_mflt_heartbeat(const struct shell *sh, size_t argc,
     return 0;
 }
 
-/* Export chunks as base64 and copy to clipboard */
+/* Override the SDK's weak chunk export output function.
+ * Route directly to printf (→ browser console) and accumulate for clipboard. */
+static char s_export_clipboard[16384];
+static size_t s_export_clip_pos;
+static int s_export_count;
+
+void memfault_data_export_base64_encoded_chunk(const char *base64_chunk)
+{
+    /* Print to stdout → browser console */
+    printf("%s\n", base64_chunk);
+
+    /* Accumulate for clipboard */
+    size_t len = strlen(base64_chunk);
+    if (s_export_clip_pos + len + 2 < sizeof(s_export_clipboard)) {
+        memcpy(s_export_clipboard + s_export_clip_pos, base64_chunk, len);
+        s_export_clip_pos += len;
+        s_export_clipboard[s_export_clip_pos++] = '\n';
+    }
+    s_export_count++;
+}
+
+/* Export chunks using the SDK's official export API. */
 static int cmd_mflt_export(const struct shell *sh, size_t argc,
                             char **argv)
 {
-    uint8_t buf[512];
-    char b64[700]; /* ~4/3 * 512 */
-    size_t buf_len;
-    int chunks = 0;
+    s_export_clip_pos = 0;
+    s_export_count = 0;
 
-    /* Collect all chunks as base64, separated by newlines */
-    static char clipboard_buf[8192];
-    size_t clip_pos = 0;
+    shell_print(sh, "Exporting chunks...");
+    memfault_data_export_dump_chunks();
+    s_export_clipboard[s_export_clip_pos] = '\0';
 
-    while (1) {
-        buf_len = sizeof(buf);
-        bool more = memfault_packetizer_get_chunk(buf, &buf_len);
-        if (!more && buf_len == 0) {
-            break;
-        }
-
-        /* Base64 encode */
-        memfault_base64_encode(buf, buf_len, b64);
-        size_t b64_len = strlen(b64);
-
-        /* Build MC: line for Memfault chunks debug format */
-        shell_print(sh, "MC:%s", b64);
-
-        /* Accumulate for clipboard */
-        if (clip_pos + b64_len + 5 < sizeof(clipboard_buf)) {
-            memcpy(clipboard_buf + clip_pos, "MC:", 3);
-            clip_pos += 3;
-            memcpy(clipboard_buf + clip_pos, b64, b64_len);
-            clip_pos += b64_len;
-            clipboard_buf[clip_pos++] = '\n';
-        }
-
-        chunks++;
-        if (!more) break;
-    }
-
-    clipboard_buf[clip_pos] = '\0';
-
-    if (chunks > 0) {
+    if (s_export_count > 0) {
 #ifdef __EMSCRIPTEN__
-        /* Copy to browser clipboard */
+        /* Single console.log with all chunks + clipboard copy */
         EM_ASM({
             var text = UTF8ToString($0);
+            console.log('=== MEMFAULT CHUNKS (' + $1 + ') ===\n' + text);
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(text).then(function() {
-                    console.log('Memfault chunks copied to clipboard (' + $1 + ' chunks)');
-                }).catch(function(err) {
-                    console.log('Clipboard write failed: ' + err);
+                    console.log('Copied to clipboard');
+                }).catch(function(e) {
+                    console.log('Clipboard failed');
                 });
             }
-        }, clipboard_buf, chunks);
+        }, s_export_clipboard, s_export_count);
 #endif
-        shell_print(sh, "Exported %d chunks (copied to clipboard)", chunks);
+        shell_print(sh, "Exported %d chunks (check console / clipboard)", s_export_count);
     } else {
         shell_print(sh, "No chunks to export");
     }
-
     return 0;
 }
 

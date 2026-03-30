@@ -308,8 +308,9 @@ MEMFAULT_DEMO_SRCS := \
 	$(MEMFAULT_SDK)/components/demo/src/memfault_demo_cli_drain_chunks.c \
 	$(MEMFAULT_SDK)/components/demo/src/memfault_demo_cli_log.c
 
+# memfault_platform_core.c excluded — we provide our own boot in
+# memfault_coredump_storage_stub.c using consistent buffers
 MEMFAULT_ZEPHYR_SRCS := \
-	$(MEMFAULT_SDK)/ports/zephyr/common/memfault_platform_core.c \
 	$(MEMFAULT_SDK)/ports/zephyr/common/memfault_platform_debug_log.c \
 	$(MEMFAULT_SDK)/ports/zephyr/common/memfault_platform_lock.c \
 	$(MEMFAULT_SDK)/ports/zephyr/common/memfault_platform_system_time.c \
