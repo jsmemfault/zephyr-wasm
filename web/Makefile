@@ -59,8 +59,8 @@ CFLAGS := \
 	-include $(SHIM_DIR)/emscripten_sections_override.h \
 	-pthread \
 	-std=gnu11 \
-	-O0 \
-	-g3 \
+	-Os \
+	-g \
 	-ffunction-sections \
 	-fdata-sections \
 	-Wno-unused-function \
@@ -82,12 +82,9 @@ LDFLAGS := \
 	-sFORCE_FILESYSTEM=1 \
 	-sASYNCIFY=0 \
 	--shell-file $(abspath shell.html) \
-	-sASSERTIONS=2 \
-	-sSTACK_OVERFLOW_CHECK=2 \
 	-sALLOW_TABLE_GROWTH \
 	-sEXPORTED_FUNCTIONS='["_main","_keyboard_push_char"]' \
 	-sEXPORTED_RUNTIME_METHODS='["ccall","cwrap"]' \
-	-g3 \
 	-Os
 
 # ============================================================
@@ -234,7 +231,8 @@ ZEPHYR_SRCS += \
 # Application sources
 # ============================================================
 APP_SRCS := \
-	$(PROJECT_DIR)/src/main.c
+	$(PROJECT_DIR)/src/main.c \
+	$(PROJECT_DIR)/src/cfb_font_jetbrains.c
 
 # ============================================================
 # Shim sources (replace POSIX/SDL/NSI files)

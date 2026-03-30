@@ -79,25 +79,19 @@ static int terminal_init(struct terminal *t)
 	t->disp_width = cfb_get_display_parameter(t->display, CFB_DISPLAY_WIDTH);
 	t->disp_height = cfb_get_display_parameter(t->display, CFB_DISPLAY_HEIGHT);
 
-	/* Select the smallest available font for maximum terminal space */
-	int best_font = -1;
-	uint8_t best_w = 255, best_h = 255;
+	/* Select font — prefer JetBrains Mono (index 0) */
+	int best_font = 0;
+	uint8_t best_w, best_h;
 
 	for (int idx = 0; idx < 42; idx++) {
 		uint8_t fw, fh;
-
 		if (cfb_get_font_size(t->display, idx, &fw, &fh)) {
 			break;
 		}
 		printf("Font %d: %dx%d\n", idx, fw, fh);
-		if (fw <= best_w && fh <= best_h) {
-			best_w = fw;
-			best_h = fh;
-			best_font = idx;
-		}
 	}
 
-	if (best_font < 0) {
+	if (cfb_get_font_size(t->display, best_font, &best_w, &best_h)) {
 		printf("No fonts available\n");
 		return -ENOENT;
 	}
@@ -169,9 +163,9 @@ void terminal_putchar(struct terminal *t, char c)
 		return;
 	}
 	if (esc_state == 2) {
-		/* Accumulate numeric parameter */
-		if (c >= '0' && c <= '9') {
-			esc_param = esc_param * 10 + (c - '0');
+		/* Accumulate parameter bytes (digits and semicolons) */
+		if ((c >= '0' && c <= '9') || c == ';') {
+			esc_param = esc_param * 10 + (c >= '0' && c <= '9' ? c - '0' : 0);
 			return;
 		}
 		/* Handle final byte — interpret cursor movement */

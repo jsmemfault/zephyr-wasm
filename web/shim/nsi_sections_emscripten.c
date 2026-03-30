@@ -73,11 +73,12 @@ const char __nsi_tasks_end[0] = {};
 /* ============================================================
  * CFB font list
  * ============================================================ */
+extern struct cfb_font jetbrains_1016;
 extern struct cfb_font font1016;
 extern struct cfb_font font1524;
 extern struct cfb_font font2032;
 
-#define NUM_CFB_FONTS 3
+#define NUM_CFB_FONTS 4
 static struct cfb_font cfb_font_storage[NUM_CFB_FONTS];
 
 struct cfb_font *_cfb_font_list_start = 0;
@@ -206,9 +207,10 @@ __attribute__((constructor(200)))
 static void _init_iterable_sections(void)
 {
     /* CFB fonts */
-    cfb_font_storage[0] = font1016;
-    cfb_font_storage[1] = font1524;
-    cfb_font_storage[2] = font2032;
+    cfb_font_storage[0] = jetbrains_1016;
+    cfb_font_storage[1] = font1016;
+    cfb_font_storage[2] = font1524;
+    cfb_font_storage[3] = font2032;
     _cfb_font_list_start = &cfb_font_storage[0];
     _cfb_font_list_end = &cfb_font_storage[NUM_CFB_FONTS];
 
